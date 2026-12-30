@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数列极限几何意义（ε-N 定义）动态示意图</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* 使用系统柔和无衬线字体与等宽数字字体 */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+            background-color: #f4f7f9;
+            color: #1e293b;
+        }
+        .math-font {
+            font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+        }
+        /* 自定义滑块样式 */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 6px;
+            border-radius: 999px;
+            background: #cbd5e1;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #0d9488;
+            border: 2px solid #ffffff;
+            box-shadow: 0 2px 6px rgba(13, 148, 136, 0.4);
+            cursor: pointer;
+            transition: transform 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.12);
+        }
+        input[type="range"].indigo-slider::-webkit-slider-thumb {
+            background: #4f46e5;
+            box-shadow: 0 2px 6px rgba(79, 70, 229, 0.4);
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            touch-action: manipulation;
+        }
+    </style>
+</head>
+<body class="min-h-screen py-4 px-3 sm:px-6 lg:px-8">
+    <div class="max-w-5xl mx-auto space-y-4">
+        <!-- 顶部标题卡片 -->
+        <header class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+                <h1 class="text-xl sm:text-2xl font-bold text-slate-800 tracking-tight">
+                    数列极限几何意义动态实验室
+                </h1>
+                <p class="text-sm text-slate-500 mt-1">
+                    直观理解 <span class="math-font font-semibold text-slate-700">lim<sub>n→∞</sub> x<sub>n</sub> = a</span> 的
+                    <span class="math-font font-semibold text-teal-700">ε-N</span> 定义：
+                    “圈外最多有限项，圈里永远无穷多项”
+                </p>
+            </div>
+            <!-- 预设数列切换按钮组 -->
+            <div class="flex flex-wrap gap-2" id="preset-buttons">
+                <button data-preset="inv" class="preset-btn px-3 py-2 rounded-xl text-sm font-medium transition-all border">
+                    x<sub>n</sub> = 1/n
+                </button>
+                <button data-preset="osc" class="preset-btn px-3 py-2 rounded-xl text-sm font-medium transition-all border">
+                    x<sub>n</sub> = 1 + (-1)<sup>n</sup>/n
+                </button>
+                <button data-preset="mono" class="preset-btn px-3 py-2 rounded-xl text-sm font-medium transition-all border">
+                    x<sub>n</sub> = n/(n+1)
+                </button>
+            </div>
+        </header>
+
+        <!-- 核心交互控制面板 -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+                <!-- ε 滑块 -->
+                <div class="md:col-span-5 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label for="eps-slider" class="text-sm font-semibold text-slate-700 flex items-center gap-1.5">
+                            <span class="inline-block w-2.5 h-2.5 rounded-full bg-teal-500"></span>
+                            误差范围 <span class="math-font text-base text-teal-700">ε</span>
+                        </label>
+                        <span id="eps-value" class="text-sm font-mono font-bold bg-teal-50 text-teal-700 px-2.5 py-0.5 rounded-lg border border-teal-200">
+                            0.20
+                        </span>
+                    </div>
+                    <input type="range" id="eps-slider" min="0.05" max="0.60" step="0.01" value="0.20" class="w-full">
+                    <div class="flex justify-between text-xs text-slate-400 font-mono">
+                        <span>0.05 (更窄)</span>
+                        <span>0.60 (更宽)</span>
+                    </div>
+                </div>
+
+                <!-- n_max 滑块 -->
+                <div class="md:col-span-4 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label for="nmax-slider" class="text-sm font-semibold text-slate-700 flex items-center gap-1.5">
+                            <span class="inline-block w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
+                            显示最大项数 <span class="math-font text-base text-indigo-700">n<sub>max</sub></span>
+                        </label>
+                        <span id="nmax-value" class="text-sm font-mono font-bold bg-indigo-50 text-indigo-700 px-2.5 py-0.5 rounded-lg border border-indigo-200">
+                            30
+                        </span>
+                    </div>
+                    <input type="range" id="nmax-slider" min="10" max="60" step="1" value="30" class="w-full indigo-slider">
+                    <div class="flex justify-between text-xs text-slate-400 font-mono">
+                        <span>10</span>
+                        <span>60</span>
+                    </div>
+                </div>
+
+                <!-- 动画按钮与最小 N 徽章 -->
+                <div class="md:col-span-3 flex flex-row md:flex-col items-center justify-between gap-2.5">
+                    <div class="w-full bg-slate-50 rounded-xl border border-slate-200 px-3 py-2 flex items-center justify-between">
+                        <span class="text-xs font-medium text-slate-500">最小 <span class="math-font text-sm">N</span> =</span>
+                        <span id="n-badge" class="text-lg font-mono font-bold text-purple-700">5</span>
+                    </div>
+                    <button id="animate-btn" class="w-full px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-[0.98] text-white text-sm font-semibold shadow-sm transition-all flex items-center justify-center gap-1.5 whitespace-nowrap">
+                        <span id="animate-icon">▶</span>
+                        <span id="animate-text">缩小 ε 动画</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 可视化画布区域 -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-4">
+            <!-- 图例 -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100 text-xs text-slate-600">
+                <div class="font-semibold text-slate-700 text-sm">主图：平面直角坐标系 (n, x<sub>n</sub>)</div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <span class="flex items-center gap-1.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> 邻域外 / 前 N 项
+                    </span>
+                    <span class="flex items-center gap-1.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> n &gt; N 全部落入邻域
+                    </span>
+                    <span class="flex items-center gap-1.5">
+                        <span class="w-4 h-0.5 bg-purple-600"></span> 极限值 y = a
+                    </span>
+                    <span class="flex items-center gap-1.5">
+                        <span class="w-3.5 h-3 rounded bg-emerald-200/70 border border-emerald-400"></span> (a-ε, a+ε) 邻域
+                    </span>
+                </div>
+            </div>
+
+            <!-- 主图 Canvas 容器 -->
+            <div class="w-full rounded-xl overflow-hidden bg-slate-50/50 border border-slate-100">
+                <canvas id="main-canvas"></canvas>
+            </div>
+
+            <!-- 副图标题 -->
+            <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+                <div class="font-semibold text-slate-700 text-sm">
+                    副图：一维数轴投影（对应黑板上的“数轴小括号”几何意义）
+                </div>
+                <span class="text-xs text-slate-400">所有点 x<sub>n</sub> 投影到水平数轴上</span>
+            </div>
+
+            <!-- 副图 Canvas 容器 -->
+            <div class="w-full rounded-xl overflow-hidden bg-slate-50/50 border border-slate-100">
+                <canvas id="axis-canvas"></canvas>
+            </div>
+        </section>
+
+        <!-- 底部实时动态文字解说卡片 -->
+        <section class="bg-gradient-to-r from-teal-50 via-white to-indigo-50 rounded-2xl shadow-sm border border-teal-200/80 p-4 sm:p-5">
+            <div class="flex items-start gap-3">
+                <div class="flex-shrink-0 w-9 h-9 rounded-xl bg-teal-600 text-white flex items-center justify-center text-lg font-bold shadow-sm">
+                    💡
+                </div>
+                <div class="space-y-1.5 text-sm sm:text-base leading-relaxed text-slate-700">
+                    <h2 class="font-bold text-slate-800">实时几何意义解说</h2>
+                    <p id="explanation-text">
+                        正在加载...
+                    </p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        /**
+         * 数列预设配置
+         * id: 唯一标识
+         * name: 显示名称
+         * a: 极限值
+         * fn: 计算第 n 项的函数 (n >= 1)
+         * calcMinN: 严格解析计算满足 ∀n > N, |x_n - a| < ε 的最小正整数 N
+         * yMin, yMax: 主图纵轴默认范围
+         */
+        const SEQUENCES = {
+            inv: {
+                id: 'inv',
+                name: 'xₙ = 1/n',
+                a: 0,
+                fn: (n) => 1 / n,
+                calcMinN: (eps) => Math.floor(1 / eps),
+                yMin: -0.65,
+                yMax: 1.15,
+                xAxisMin: -0.65,
+                xAxisMax: 1.15
+            },
+            osc: {
+                id: 'osc',
+                name: 'xₙ = 1 + (-1)ⁿ/n',
+                a: 1,
+                fn: (n) => 1 + Math.pow(-1, n) / n,
+                calcMinN: (eps) => Math.floor(1 / eps),
+                yMin: -0.15,
+                yMax: 1.65,
+                xAxisMin: -0.15,
+                xAxisMax: 1.65
+            },
+            mono: {
+                id: 'mono',
+                name: 'xₙ = n/(n+1)',
+                a: 1,
+                fn: (n) => n / (n + 1),
+                calcMinN: (eps) => {
+                    // |n/(n+1) - 1| = 1/(n+1) < ε => n > 1/ε - 1
+                    const val = 1 / eps - 1;
+                    return val <= 0 ? 0 : Math.floor(val);
+                },
+                yMin: 0.25,
+                yMax: 1.65,
+                xAxisMin: 0.25,
+                xAxisMax: 1.65
+            }
+        };
+
+        // 应用状态
+        const state = {
+            presetKey: 'inv',
+            eps: 0.20,
+            nMax: 30,
+            isAnimating: false,
+            animFrameId: null,
+            animDirection: -1 // -1 表示缩小 ε
+        };
+
+        // 获取 DOM 元素
+        const mainCanvas = document.getElementById('main-canvas');
+        const axisCanvas = document.getElementById('axis-canvas');
+        const epsSlider = document.getElementById('eps-slider');
+        const nMaxSlider = document.getElementById('nmax-slider');
+        const epsValueEl = document.getElementById('eps-value');
+        const nMaxValueEl = document.getElementById('nmax-value');
+        const nBadgeEl = document.getElementById('n-badge');
+        const explanationEl = document.getElementById('explanation-text');
+        const animateBtn = document.getElementById('animate-btn');
+        const animateIcon = document.getElementById('animate-icon');
+        const animateText = document.getElementById('animate-text');
+        const presetBtns = document.querySelectorAll('.preset-btn');
+
+        /**
+         * 设置 Canvas 高清屏 (DPR) 适配
+         */
+        function setupCanvas(canvas, cssHeight) {
+            const dpr = window.devicePixelRatio || 1;
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const width = Math.max(300, Math.floor(rect.width));
+            canvas.width = width * dpr;
+            canvas.height = cssHeight * dpr;
+            canvas.style.width = `${width}px`;
+            canvas.style.height = `${cssHeight}px`;
+            const ctx = canvas.getContext('2d');
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            return { ctx, width, height: cssHeight };
+        }
+
+        /**
+         * 绘制主图：平面直角坐标系 (n, x_n)
+         */
+        function drawMainChart(seq, eps, nMax, minN) {
+            const cssHeight = window.innerWidth < 640 ? 290 : 350;
+            const { ctx, width, height } = setupCanvas(mainCanvas, cssHeight);
+
+            const pad = { top: 28, right: 26, bottom: 38, left: 52 };
+            const plotW = width - pad.left - pad.right;
+            const plotH = height - pad.top - pad.bottom;
+
+            // 坐标映射函数
+            const xToPx = (n) => pad.left + (n / nMax) * plotW;
+            const yToPx = (y) => pad.top + ((seq.yMax - y) / (seq.yMax - seq.yMin)) * plotH;
+
+            // 清空画布
+            ctx.clearRect(0, 0, width, height);
+
+            // 1. 绘制半透明绿色带状区域 (a - ε, a + ε)
+            const yTop = Math.max(pad.top, yToPx(seq.a + eps));
+            const yBot = Math.min(height - pad.bottom, yToPx(seq.a - eps));
+            ctx.fillStyle = 'rgba(16, 185, 129, 0.14)';
+            ctx.fillRect(pad.left, yTop, plotW, Math.max(0, yBot - yTop));
+
+            // 2. 绘制网格参考线
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 1;
+            const ySteps = 6;
+            ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, monospace';
+            ctx.fillStyle = '#64748b';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+
+            for (let i = 0; i <= ySteps; i++) {
+                const val = seq.yMin + (i / ySteps) * (seq.yMax - seq.yMin);
+                const py = yToPx(val);
+                ctx.beginPath();
+                ctx.moveTo(pad.left, py);
+                ctx.lineTo(width - pad.right, py);
+                ctx.stroke();
+                ctx.fillText(val.toFixed(2), pad.left - 8, py);
+            }
+
+            // 横轴刻度
+            const xStep = nMax <= 20 ? 2 : nMax <= 40 ? 5 : 10;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+            for (let n = 0; n <= nMax; n += xStep) {
+                const px = xToPx(n);
+                ctx.beginPath();
+                ctx.moveTo(px, pad.top);
+                ctx.lineTo(px, height - pad.bottom);
+                ctx.stroke();
+                ctx.fillText(n, px, height - pad.bottom + 8);
+            }
+
+            // 3. 绘制邻域上下边界虚线 a ± ε
+            ctx.save();
+            ctx.setLineDash([5, 4]);
+            ctx.strokeStyle = '#10b981';
+            ctx.lineWidth = 1.4;
+
+            if (seq.a + eps <= seq.yMax) {
+                const pyUpper = yToPx(seq.a + eps);
+                ctx.beginPath();
+                ctx.moveTo(pad.left, pyUpper);
+                ctx.lineTo(width - pad.right, pyUpper);
+                ctx.stroke();
+                ctx.fillStyle = '#059669';
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'bottom';
+                ctx.font = 'bold 11px ui-monospace, monospace';
+                ctx.fillText(`a + ε = ${(seq.a + eps).toFixed(2)}`, width - pad.right - 4, pyUpper - 3);
+            }
+
+            if (seq.a - eps >= seq.yMin) {
+                const pyLower = yToPx(seq.a - eps);
+                ctx.beginPath();
+                ctx.moveTo(pad.left, pyLower);
+                ctx.lineTo(width - pad.right, pyLower);
+                ctx.stroke();
+                ctx.fillStyle = '#059669';
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'top';
+                ctx.font = 'bold 11px ui-monospace, monospace';
+                ctx.fillText(`a - ε = ${(seq.a - eps).toFixed(2)}`, width - pad.right - 4, pyLower + 3);
+            }
+            ctx.restore();
+
+            // 4. 绘制极限值水平线 y = a（紫色）
+            const pyA = yToPx(seq.a);
+            ctx.save();
+            ctx.strokeStyle = '#7c3aed';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(pad.left, pyA);
+            ctx.lineTo(width - pad.right, pyA);
+            ctx.stroke();
+            ctx.fillStyle = '#6d28d9';
+            ctx.font = 'bold 12px Georgia, serif';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'bottom';
+            ctx.fillText(`y = a = ${seq.a}`, pad.left + 6, pyA - 4);
+            ctx.restore();
+
+            // 5. 绘制分界垂直虚线 n = N
+            if (minN > 0 && minN <= nMax) {
+                const pxN = xToPx(minN);
+                ctx.save();
+                ctx.setLineDash([6, 4]);
+                ctx.strokeStyle = '#7c3aed';
+                ctx.lineWidth = 1.8;
+                ctx.beginPath();
+                ctx.moveTo(pxN, pad.top);
+                ctx.lineTo(pxN, height - pad.bottom);
+                ctx.stroke();
+
+                // 顶部 N 标签气泡
+                const label = `N = ${minN}`;
+                ctx.font = 'bold 12px ui-monospace, monospace';
+                const tw = ctx.measureText(label).width + 12;
+                const bx = Math.min(Math.max(pad.left, pxN - tw / 2), width - pad.right - tw);
+                ctx.fillStyle = '#7c3aed';
+                ctx.beginPath();
+                ctx.roundRect(bx, pad.top - 22, tw, 19, 6);
+                ctx.fill();
+                ctx.fillStyle = '#ffffff';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(label, bx + tw / 2, pad.top - 12.5);
+                ctx.restore();
+            }
+
+            // 6. 绘制坐标轴外框主线
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(pad.left, pad.top);
+            ctx.lineTo(pad.left, height - pad.bottom);
+            ctx.lineTo(width - pad.right, height - pad.bottom);
+            ctx.stroke();
+
+            // 轴标题
+            ctx.fillStyle = '#334155';
+            ctx.font = 'bold 12px Georgia, serif';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'top';
+            ctx.fillText('项数 n', width - pad.right, height - pad.bottom + 20);
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'bottom';
+            ctx.fillText('xₙ', pad.left - 36, pad.top - 6);
+
+            // 7. 绘制数列各点 (n, x_n)
+            for (let n = 1; n <= nMax; n++) {
+                const val = seq.fn(n);
+                const px = xToPx(n);
+                const py = yToPx(val);
+                const isAfterN = n > minN;
+
+                // 跳过严重越界的点以防遮挡标题
+                if (py < pad.top - 6 || py > height - pad.bottom + 6) continue;
+
+                // 绘制点到极限线 y=a 的细小垂线（辅助观察误差 |x_n - a|）
+                ctx.strokeStyle = isAfterN ? 'rgba(16, 185, 129, 0.35)' : 'rgba(244, 63, 94, 0.3)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(px, pyA);
+                ctx.lineTo(px, py);
+                ctx.stroke();
+
+                // 绘制散点
+                ctx.beginPath();
+                ctx.arc(px, py, isAfterN ? 4.2 : 4.8, 0, Math.PI * 2);
+                ctx.fillStyle = isAfterN ? '#10b981' : '#f43f5e';
+                ctx.fill();
+                ctx.lineWidth = 1.5;
+                ctx.strokeStyle = '#ffffff';
+                ctx.stroke();
+            }
+        }
+
+        /**
+         * 绘制副图：一维数轴投影视图
+         */
+        function drawAxisChart(seq, eps, nMax, minN) {
+            const cssHeight = 130;
+            const { ctx, width, height } = setupCanvas(axisCanvas, cssHeight);
+
+            const padL = 36;
+            const padR = 36;
+            const axisY = 68;
+            const plotW = width - padL - padR;
+
+            const xToPx = (val) => padL + ((val - seq.xAxisMin) / (seq.xAxisMax - seq.xAxisMin)) * plotW;
+
+            ctx.clearRect(0, 0, width, height);
+
+            // 1. 绘制绿色邻域区间带 (a - ε, a + ε)
+            const xLeft = Math.max(padL, xToPx(seq.a - eps));
+            const xRight = Math.min(width - padR, xToPx(seq.a + eps));
+            ctx.fillStyle = 'rgba(16, 185, 129, 0.18)';
+            ctx.fillRect(xLeft, axisY - 22, Math.max(0, xRight - xLeft), 44);
+
+            // 2. 绘制数轴主线及右箭头
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(padL, axisY);
+            ctx.lineTo(width - padR + 10, axisY);
+            ctx.stroke();
+
+            // 箭头
+            ctx.fillStyle = '#475569';
+            ctx.beginPath();
+            ctx.moveTo(width - padR + 14, axisY);
+            ctx.lineTo(width - padR + 4, axisY - 5);
+            ctx.lineTo(width - padR + 4, axisY + 5);
+            ctx.closePath();
+            ctx.fill();
+
+            // 3. 绘制“小括号”括号线 (a - ε, a + ε)
+            ctx.strokeStyle = '#059669';
+            ctx.lineWidth = 2.5;
+            ctx.font = 'bold 26px Georgia, serif';
+            ctx.fillStyle = '#059669';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            if (seq.a - eps >= seq.xAxisMin) {
+                ctx.fillText('(', xLeft, axisY - 1);
+            }
+            if (seq.a + eps <= seq.xAxisMax) {
+                ctx.fillText(')', xRight, axisY - 1);
+            }
+
+            // 标注 a - ε 与 a + ε 数值
+            ctx.font = 'bold 11px ui-monospace, monospace';
+            ctx.fillStyle = '#047857';
+            ctx.textBaseline = 'bottom';
+            ctx.fillText(`a-ε`, xLeft, axisY - 25);
+            ctx.fillText(`a+ε`, xRight, axisY - 25);
+
+            // 4. 标出极限点 a
+            const pxA = xToPx(seq.a);
+            ctx.strokeStyle = '#7c3aed';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(pxA, axisY - 14);
+            ctx.lineTo(pxA, axisY + 14);
+            ctx.stroke();
+
+            ctx.fillStyle = '#6d28d9';
+            ctx.font = 'bold 12px ui-monospace, monospace';
+            ctx.textBaseline = 'top';
+            ctx.fillText(`a = ${seq.a}`, pxA, axisY + 26);
+
+            // 5. 投影数列各点到数轴上
+            for (let n = 1; n <= nMax; n++) {
+                const val = seq.fn(n);
+                if (val < seq.xAxisMin || val > seq.xAxisMax) continue;
+                const px = xToPx(val);
+                const isAfterN = n > minN;
+
+                ctx.beginPath();
+                ctx.arc(px, axisY, isAfterN ? 4 : 5, 0, Math.PI * 2);
+                ctx.fillStyle = isAfterN ? 'rgba(16, 185, 129, 0.85)' : 'rgba(244, 63, 94, 0.9)';
+                ctx.fill();
+                ctx.lineWidth = 1;
+                ctx.strokeStyle = '#ffffff';
+                ctx.stroke();
+
+                // 仅对前 4 项标注文字 x1, x2... 避免拥挤
+                if (n <= 3 && !isAfterN) {
+                    ctx.fillStyle = '#e11d48';
+                    ctx.font = '10px ui-monospace, monospace';
+                    ctx.textBaseline = 'bottom';
+                    ctx.fillText(`x${n}`, px, axisY - 8);
+                }
+            }
+
+            // 底部提示语
+            ctx.fillStyle = '#64748b';
+            ctx.font = '11px sans-serif';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'top';
+            ctx.fillText('红点：前 N 项（圈外最多有限个）', padL, height - 18);
+            ctx.textAlign = 'right';
+            ctx.fillText('绿点：n > N 全部挤进绿色小括号内', width - padR, height - 18);
+        }
+
+        /**
+         * 更新底部文字解说与控件状态
+         */
+        function updateUI() {
+            const seq = SEQUENCES[state.presetKey];
+            const minN = seq.calcMinN(state.eps);
+            const lower = (seq.a - state.eps).toFixed(2);
+            const upper = (seq.a + state.eps).toFixed(2);
+
+            epsValueEl.textContent = state.eps.toFixed(2);
+            nMaxValueEl.textContent = state.nMax;
+            nBadgeEl.textContent = minN;
+
+            // 更新预设按钮高亮样式
+            presetBtns.forEach((btn) => {
+                const isActive = btn.dataset.preset === state.presetKey;
+                if (isActive) {
+                    btn.className = 'preset-btn px-3 py-2 rounded-xl text-sm font-semibold transition-all border bg-teal-600 text-white border-teal-600 shadow-sm';
+                } else {
+                    btn.className = 'preset-btn px-3 py-2 rounded-xl text-sm font-medium transition-all border bg-white text-slate-600 border-slate-200 hover:bg-slate-50';
+                }
+            });
+
+            // 动态解说文案
+            const overflowNote = minN >= state.nMax
+                ? `（提示：当前最大项数 n<sub>max</sub> = ${state.nMax} 小于或等于 N，请向右拖动 n<sub>max</sub> 滑块，即可看到第 ${minN + 1} 项起的绿点！）`
+                : `在图中可以看到，前 ${minN} 项里可能有红点在带子外面，但<strong>从第 ${minN + 1} 项起</strong>，所有绿点都稳稳留在绿色区间内，再也不出去了！`;
+
+            explanationEl.innerHTML = `
+                当前数列为 <strong>${seq.name}</strong>，误差范围
+                <span class="font-mono font-bold text-teal-700">ε = ${state.eps.toFixed(2)}</span>，
+                绿色邻域为 <span class="font-mono font-bold text-emerald-700">(${lower}, ${upper})</span>。
+                只要取 <span class="font-mono font-bold text-purple-700">N = ${minN}</span>，
+                当 <strong>n &gt; ${minN}</strong> 时，后面所有项都满足
+                <span class="math-font font-semibold">|x<sub>n</sub> - ${seq.a}| &lt; ${state.eps.toFixed(2)}</span>。
+                ${overflowNote}
+            `;
+
+            // 重绘两张 Canvas
+            drawMainChart(seq, state.eps, state.nMax, minN);
+            drawAxisChart(seq, state.eps, state.nMax, minN);
+        }
+
+        /**
+         * 缩小 ε 动画循环
+         */
+        function toggleAnimation() {
+            if (state.isAnimating) {
+                stopAnimation();
+                return;
+            }
+            state.isAnimating = true;
+            animateIcon.textContent = '⏸';
+            animateText.textContent = '停止动画';
+            animateBtn.classList.replace('bg-teal-600', 'bg-amber-600');
+            animateBtn.classList.replace('hover:bg-teal-700', 'hover:bg-amber-700');
+
+            // 如果已经非常小，先重置到较大值再开始缩小
+            if (state.eps <= 0.06) {
+                state.eps = 0.55;
+            }
+
+            let lastTime = performance.now();
+            function step(now) {
+                if (!state.isAnimating) return;
+                const dt = (now - lastTime) / 1000;
+                lastTime = now;
+
+                // 平滑缩小 ε
+                state.eps -= dt * 0.14;
+                if (state.eps <= 0.05) {
+                    state.eps = 0.05;
+                    epsSlider.value = state.eps.toFixed(2);
+                    updateUI();
+                    stopAnimation();
+                    return;
+                }
+                epsSlider.value = state.eps.toFixed(2);
+                updateUI();
+                state.animFrameId = requestAnimationFrame(step);
+            }
+            state.animFrameId = requestAnimationFrame(step);
+        }
+
+        function stopAnimation() {
+            state.isAnimating = false;
+            if (state.animFrameId) {
+                cancelAnimationFrame(state.animFrameId);
+                state.animFrameId = null;
+            }
+            animateIcon.textContent = '▶';
+            animateText.textContent = '缩小 ε 动画';
+            animateBtn.classList.replace('bg-amber-600', 'bg-teal-600');
+            animateBtn.classList.replace('hover:bg-amber-700', 'hover:bg-teal-700');
+        }
+
+        // 绑定事件监听
+        epsSlider.addEventListener('input', (e) => {
+            if (state.isAnimating) stopAnimation();
+            state.eps = parseFloat(e.target.value);
+            updateUI();
+        });
+
+        nMaxSlider.addEventListener('input', (e) => {
+            state.nMax = parseInt(e.target.value, 10);
+            updateUI();
+        });
+
+        presetBtns.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                if (state.isAnimating) stopAnimation();
+                state.presetKey = btn.dataset.preset;
+                updateUI();
+            });
+        });
+
+        animateBtn.addEventListener('click', toggleAnimation);
+
+        // 窗口尺寸变化时重绘以保持高清与自适应
+        window.addEventListener('resize', updateUI);
+
+        // 初始渲染
+        window.addEventListener('DOMContentLoaded', updateUI);
+        updateUI();
+    </script>
+</body>
+</html>
